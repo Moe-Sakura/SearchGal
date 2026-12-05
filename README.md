@@ -54,6 +54,7 @@
 [![紫缘Gal](https://img.shields.io/badge/紫缘Gal-00C853)](https://www.galzy.moe/)
 [![SakuGAL](https://img.shields.io/badge/SakuGAL-00C853)](https://sakugal.com/)
 [![TouchGal](https://img.shields.io/badge/TouchGal-00C853)](https://www.touchgal.ink/)
+[![睡时游戏站](https://img.shields.io/badge/睡时游戏站-00C853)](https://game.shuangkan.top/)
 
 #### 🟢 补丁站
 
@@ -339,6 +340,12 @@ export default YourSite;
 bun run generate   # 自动注册
 git push && PR      # 提交贡献
 ```
+
+### 睡时游戏站
+
+通过公开的 JSON 目录接口 `GET https://game.shuangkan.top/api/games?q=关键词&page=1&limit=12` 实时搜索，无需 API 密钥、账号或 Cookie。适配器只返回资源标题及 `https://game.shuangkan.top/game/{id}` 发布页链接，不获取下载地址、下载凭据或解压密码。新发布和更新的资源会自动进入目录，无需向 SearchGal 重复提交数据。
+
+站点提供免登录下载，下载文件时需完成人机验证；搜索接口不需要验证。平台标记为 `NoReq`、`SuDrive`，沿用 SearchGal 的请求标识和 15 秒超时。
 
 ---
 
