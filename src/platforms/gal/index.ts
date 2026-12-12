@@ -20,6 +20,7 @@ import Nysoure from "./Nysoure";
 // import QingJiACG from "./QingJiACG"; // 已禁用：全站 Cloudflare 人机质询，所有 UA 均被拦截，无法抓取，故停用
 import SakuGal from "./SakuGal";
 import ShenShiTianTang from "./ShenShiTianTang";
+import ShuiShiGame from "./ShuiShiGame";
 import TianYouErCiYuan from "./TianYouErCiYuan";
 import TouchGal from "./TouchGal";
 import VNS from "./VNS";
@@ -56,6 +57,7 @@ const platforms: Platform[] = [
   // QingJiACG, // 已禁用
   SakuGal,
   ShenShiTianTang,
+  ShuiShiGame,
   TianYouErCiYuan,
   TouchGal,
   VNS,
