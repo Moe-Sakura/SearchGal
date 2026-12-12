@@ -36,6 +36,10 @@
 
 ## 🚀 已收录平台
 
+### 🎮 在线游玩
+
+[![WVN](https://img.shields.io/badge/WVN-00C853)](https://wg.saop.cc/) 在线视觉小说。按 WVN 的排序返回访客可见的第一页搜索结果，链接指向作品详情页。标签为 `OnlinePlay`，无需配置密钥。
+
 ### 🟢 免登录直链下载
 
 [![VNS](https://img.shields.io/badge/VNS-00C853)](https://gal.saop.cc/)

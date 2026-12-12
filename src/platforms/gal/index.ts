@@ -25,6 +25,7 @@ import TianYouErCiYuan from "./TianYouErCiYuan";
 import TouchGal from "./TouchGal";
 import VNS from "./VNS";
 // import VikaACG from "./VikaACG"; // 已禁用：官方接口增加了客户端签名与设备校验（返回 400 非法的客户端），无法服务端直接抓取，故停用
+import WVN from "./WVN";
 import WeiZhiYunPan from "./WeiZhiYunPan";
 // import YingZhiGuang from "./YingZhiGuang"; // 已禁用：原 search.xml 索引文件已下线，无可用搜索接口，故停用
 import YouYuDeloli from "./YouYuDeloli";
@@ -62,6 +63,7 @@ const platforms: Platform[] = [
   TouchGal,
   VNS,
   // VikaACG, // 已禁用
+  WVN,
   WeiZhiYunPan,
   // YingZhiGuang, // 已禁用
   YouYuDeloli,
