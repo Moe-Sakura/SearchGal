@@ -1,25 +1,35 @@
-import { fetchClient } from "../../utils/httpClient";
-import { assertSearchPage, decodeHtmlText, uniqueItems } from "../../utils/search";
 import type { Platform, PlatformSearchResult, SearchResultItem } from "../../types";
+import { fetchClient } from "../../utils/httpClient";
+import { uniqueItems } from "../../utils/search";
 
 const BASE_URL = "https://www.galgamex.net";
 
-// 新版 Next.js 站点公开 SSR 搜索页，不依赖会随部署变化的 Server Action ID。
+interface CatalogResponse {
+  code: string;
+  msg?: string;
+  data?: { items: { id: string | number; title: string }[] };
+}
+
 async function searchGalgameX(game: string): Promise<PlatformSearchResult> {
+  const query = game.trim();
+  if (!query) return { count: 0, items: [] };
+
   try {
-    const url = new URL("/search", BASE_URL);
-    url.searchParams.set("q", game.trim());
-    const response = await fetchClient(url);
+    // 与站点 /games 封面墙使用相同的公开目录，避免解析 Nuxt 序列化状态。
+    const url = new URL("/prod-api/api/v1/catalog/games", BASE_URL);
+    url.search = new URLSearchParams({
+      view: "catalog", q: query, limit: "48", offset: "0", sort: "published", fields: "wall",
+    }).toString();
+    const response = await fetchClient(url, {}, 512 * 1024);
     if (!response.ok) throw new Error(`资源平台 SearchAPI 响应异常状态码 ${response.status}`);
-    const html = await response.text();
-    assertSearchPage(html);
+    const result = await response.json() as CatalogResponse;
+    if (result?.code !== "00000") throw new Error(result?.msg || "Galgamex 目录请求失败");
+    if (!Array.isArray(result.data?.items)) throw new Error("Galgamex 目录缺少作品列表");
+
     const items: SearchResultItem[] = [];
-    for (const match of html.matchAll(/<a\b[^>]*href=(["'])([^"']*\/game\/[^"']+)\1[^>]*>([\s\S]*?)<\/a>/gi)) {
-      const title = match[3].match(/<h[234]\b[^>]*>([\s\S]*?)<\/h[234]>/i);
-      if (!title) continue;
-      const href = new URL(decodeHtmlText(match[2]), BASE_URL);
-      if (href.origin !== BASE_URL || !/^\/game\/[\w-]+$/.test(href.pathname)) continue;
-      items.push({ name: decodeHtmlText(title[1]), url: href.href });
+    for (const item of result.data.items) {
+      if (!/^\d+$/.test(String(item?.id)) || typeof item.title !== "string") continue;
+      items.push({ name: item.title.trim(), url: `${BASE_URL}/game/${item.id}` });
     }
     const results = uniqueItems(items);
     return { count: results.length, items: results };
