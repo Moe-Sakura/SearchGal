@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import galgamex from "../src/platforms/gal/GalgameX.ts";
+import vns from "../src/platforms/gal/VNS.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -33,4 +34,23 @@ test("Galgamex distinguishes empty results from upstream errors", async () => {
     .mockResolvedValueOnce(Response.json({ code: "50000", msg: "请求失败" })));
   await expect(galgamex.search("无匹配")).resolves.toEqual({ count: 0, items: [] });
   await expect(galgamex.search("异常")).resolves.toMatchObject({ count: -1, error: "请求失败" });
+});
+
+test("VNS only caches a valid full pool and matches aliases without punctuation", async () => {
+  const mock = vi.fn()
+    .mockResolvedValueOnce(new Response("<html>missing index</html>"))
+    .mockResolvedValueOnce(new Response(`
+      <script data-home-pool type="application/json">[{"t":"千恋万花推荐","u":"/p/1/"}]</script>
+      <script type=application/json data-home-full-pool>[
+        {"t":"千恋＊万花／Senren * Banka","u":"/p/10953/"},
+        {"t":"千恋万花","u":"//example.com/"}, null
+      ]</script>`));
+  vi.stubGlobal("fetch", mock);
+  await expect(vns.search("千恋万花")).resolves.toMatchObject({ count: -1 });
+  const result = { count: 1, items: [{ name: "千恋＊万花／Senren * Banka", url: "https://gal.saop.cc/p/10953/" }] };
+  await expect(vns.search("千恋万花")).resolves.toEqual(result);
+  await expect(vns.search(" SENREN banka ")).resolves.toEqual(result);
+  await expect(vns.search("无匹配")).resolves.toEqual({ count: 0, items: [] });
+  expect(mock).toHaveBeenCalledTimes(2);
+  expect(mock.mock.calls[0][0]).toBe("https://gal.saop.cc/");
 });
