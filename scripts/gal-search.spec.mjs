@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import galgamex from "../src/platforms/gal/GalgameX.ts";
 import vns from "../src/platforms/gal/VNS.ts";
+import ziLing from "../src/platforms/gal/ZiLingDeMiaoMiaoWu.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -53,4 +54,28 @@ test("VNS only caches a valid full pool and matches aliases without punctuation"
   await expect(vns.search("无匹配")).resolves.toEqual({ count: 0, items: [] });
   expect(mock).toHaveBeenCalledTimes(2);
   expect(mock.mock.calls[0][0]).toBe("https://gal.saop.cc/");
+});
+
+test("梓澪 extracts highlighted card titles and drops cover links and query strings", async () => {
+  const mock = vi.fn(async () => new Response(`
+    <main><article>
+      <a href="/games/99">封面</a>
+      <h3><a href="/games/11101?q=test"><mark>千恋</mark>＊万花 &amp; 更多</a></h3>
+      <h3><a href="https://example.com/games/123">站外</a></h3>
+    </article></main>`));
+  vi.stubGlobal("fetch", mock);
+  await expect(ziLing.search(" 千恋 ")).resolves.toEqual({
+    count: 1, items: [{ name: "千恋＊万花 & 更多", url: "https://gal.games/games/11101" }],
+  });
+  const [url] = mock.mock.calls[0];
+  expect(url.origin + url.pathname).toBe("https://gal.games/games");
+  expect(url.searchParams.get("q")).toBe("千恋");
+});
+
+test("梓澪 distinguishes a real empty page from a navigation page", async () => {
+  vi.stubGlobal("fetch", vi.fn()
+    .mockResolvedValueOnce(new Response("<main><h2>没有匹配的作品</h2></main>"))
+    .mockResolvedValueOnce(new Response("<main>导航页</main>")));
+  await expect(ziLing.search("无匹配")).resolves.toEqual({ count: 0, items: [] });
+  await expect(ziLing.search("异常")).resolves.toMatchObject({ count: -1 });
 });
