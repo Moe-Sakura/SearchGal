@@ -4,7 +4,7 @@ import { resolveSearchEnv } from "./utils/env";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
@@ -21,13 +21,18 @@ function searchError(error: string, status: number): Response {
   return Response.json({ error }, { status, headers: corsHeaders });
 }
 
-async function readGame(request: Request): Promise<unknown> {
+export function isPlatformListRequest(request: Request): boolean {
+  return request.method === "GET" && new URL(request.url).searchParams.get("platforms") === "1";
+}
+
+async function readSearch(request: Request) {
   const contentType = request.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase();
   if (contentType === "application/json") {
-    const body: { game?: unknown } | null = await request.json();
-    return body?.game;
+    const body: { game?: unknown; platforms?: unknown } | null = await request.json();
+    return { game: body?.game, platforms: body?.platforms };
   }
-  return (await request.formData()).get("game");
+  const form = await request.formData();
+  return { game: form.get("game"), platforms: form.has("platforms") ? form.getAll("platforms") : undefined };
 }
 
 export async function handleSearchRequest(
@@ -36,15 +41,27 @@ export async function handleSearchRequest(
   options: SearchRequestOptions = {},
 ): Promise<Response> {
   if (request.method === "OPTIONS") return searchPreflight();
+  if (isPlatformListRequest(request)) {
+    return Response.json({ platforms: platforms.map(platform => platform.name) }, { headers: corsHeaders });
+  }
   if (request.method !== "POST") return searchError("Method Not Allowed", 405);
 
-  const game = await readGame(request).catch(() => undefined);
+  const input = await readSearch(request).catch(() => undefined);
+  const game = input?.game;
   if (typeof game !== "string" || !game.trim()) return searchError("Game name is required", 400);
+
+  let selected = platforms;
+  if (input?.platforms !== undefined) {
+    if (!Array.isArray(input.platforms) || !input.platforms.length) return searchError("Invalid platforms", 400);
+    const names = new Set(input.platforms);
+    selected = platforms.filter(platform => names.has(platform.name));
+    if (selected.length !== names.size) return searchError("Invalid platforms", 400);
+  }
 
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const writer = writable.getWriter();
   const env = resolveSearchEnv(options.bindings);
-  const completion = handleSearchRequestStream(game.trim(), platforms, writer, env)
+  const completion = handleSearchRequestStream(game.trim(), selected, writer, env)
     .then(() => writer.close(), error => writer.abort(error))
     .catch(error => {
       if (!request.signal.aborted) console.error("Streaming error:", error);

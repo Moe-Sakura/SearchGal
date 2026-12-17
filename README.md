@@ -211,6 +211,8 @@ podman-compose up -d
 |:----:|------|------|
 | POST | `/gal` | 搜索游戏资源 |
 | POST | `/patch` | 搜索补丁资源 |
+| GET | `/gal?platforms=1` | 列出启用的游戏站点，不触发搜索 |
+| GET | `/patch?platforms=1` | 列出启用的补丁站点，不触发搜索 |
 
 ---
 
@@ -219,10 +221,14 @@ podman-compose up -d
 | 参数名 | 类型 | 必填 | 说明 |
 |:------:|:----:|:----:|------|
 | `game` | string | ✅ | 搜索关键词 |
+| `platforms` | string[] | 否 | 仅搜索指定站点，省略时搜索当前模式的全部站点 |
+
+站点列表接口返回 `{"platforms":["站点名", ...]}`。表单中每个站点传一个同名的 `platforms` 字段，JSON 请求传字符串数组。重复名称只搜索一次，空列表或未知站点返回 HTTP 400。进度中的总数只统计实际参与搜索的站点。
 
 **支持的 Content-Type**:
 - `multipart/form-data` (推荐)
 - `application/x-www-form-urlencoded`
+- `application/json`
 
 ---
 

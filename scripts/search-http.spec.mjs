@@ -125,7 +125,7 @@ test('all six search endpoints preserve preflight, URL-encoded form and the no-r
     for (const [handler, path] of entries) {
       const preflight = await handler(new Request(origin + path, { method: 'OPTIONS' }));
       assert.equal(preflight.status, 200);
-      assert.equal(preflight.headers.get('access-control-allow-methods'), 'POST, OPTIONS');
+      assert.equal(preflight.headers.get('access-control-allow-methods'), 'GET, POST, OPTIONS');
 
       const game = handler === workerFetch ? ' worker ' : ' test ';
       const response = await handler(new Request(origin + path, {
@@ -139,6 +139,56 @@ test('all six search endpoints preserve preflight, URL-encoded form and the no-r
   assert.equal(workerBinding, fixtureUrl);
   assert.equal(tasks.length, 2);
   await Promise.all(tasks);
+});
+
+test('each search mode exposes unique platform names', () => {
+  for (const platforms of [PLATFORMS_GAL, PLATFORMS_PATCH]) {
+    assert.ok(platforms.every(platform => platform.name.trim()));
+    assert.equal(new Set(platforms.map(platform => platform.name)).size, platforms.length);
+  }
+});
+
+test('all adapters dispatch only the requested sites and reject invalid selections before searching', async () => {
+  const workerFetch = request => worker.fetch(request, {}, { waitUntil() {} });
+  const calls = [];
+  const fixture = name => source(name, async () => {
+    calls.push(name);
+    return { count: 0, items: [] };
+  });
+  for (const [path, platforms, handlers] of [
+    ['/gal', PLATFORMS_GAL, [workerFetch, vercelGal, netlifyGal.default]],
+    ['/patch', PLATFORMS_PATCH, [workerFetch, vercelPatch, netlifyPatch.default]],
+  ]) {
+    const names = ['甲', '乙', '丙'];
+    await withPlatforms(platforms, names.map(fixture), async () => {
+      for (const handler of handlers) {
+        const url = origin + path;
+        const list = await handler(new Request(url + '?platforms=1'));
+        assert.equal(list.headers.get('access-control-allow-origin'), '*');
+        assert.deepEqual(await list.json(), { platforms: names });
+        const post = selection => handler(new Request(url, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ game: 'test', platforms: selection }),
+        }));
+        for (const selection of [[], [''], ['甲', 'missing'], null, '甲', [1]]) {
+          assert.equal((await post(selection)).status, 400);
+        }
+        assert.deepEqual(calls, []);
+        const body = new FormData();
+        body.set('game', 'test');
+        for (const name of ['丙', '甲', '甲']) body.append('platforms', name);
+        const response = await handler(new Request(url, { method: 'POST', body }));
+        const events = (await response.text()).trim().split('\n').map(line => JSON.parse(line));
+        assert.deepEqual(events, [
+          { total: 2 }, { progress: { completed: 1, total: 2 } },
+          { progress: { completed: 2, total: 2 } }, { done: true },
+        ]);
+        assert.deepEqual(calls.splice(0), ['甲', '丙']);
+        await (await post(['乙'])).text();
+        assert.deepEqual(calls.splice(0), ['乙']);
+      }
+    });
+  }
 });
 
 test('Netlify accepts JSON and returns CORS JSON errors for invalid input', async () => {

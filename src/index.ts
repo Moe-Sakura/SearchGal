@@ -1,6 +1,6 @@
 import { PLATFORMS_GAL, PLATFORMS_PATCH } from "./core";
 import { buildRedirectResponse } from "./redirect";
-import { handleSearchRequest, searchPreflight } from "./searchHandler";
+import { handleSearchRequest, isPlatformListRequest, searchPreflight } from "./searchHandler";
 
 export type Env = Record<string, unknown>;
 
@@ -11,7 +11,7 @@ export default {
     if (request.method === "OPTIONS") return searchPreflight();
 
     const platforms = pathname === "/gal" ? PLATFORMS_GAL : pathname === "/patch" ? PLATFORMS_PATCH : undefined;
-    if (request.method !== "POST" || !platforms) {
+    if (!platforms || (request.method !== "POST" && !isPlatformListRequest(request))) {
       return new Response("Not Found", { status: 404 });
     }
 
