@@ -166,6 +166,12 @@ test('all adapters dispatch only the requested sites and reject invalid selectio
         const list = await handler(new Request(url + '?platforms=1'));
         assert.equal(list.headers.get('access-control-allow-origin'), '*');
         assert.deepEqual(await list.json(), { platforms: names });
+        const lookup = new FormData();
+        lookup.set('action', 'platforms');
+        const catalog = await handler(new Request(url, { method: 'POST', body: lookup }));
+        assert.equal(catalog.status, 200);
+        assert.equal(catalog.headers.get('access-control-allow-origin'), '*');
+        assert.deepEqual(await catalog.json(), { platforms: names });
         const post = selection => handler(new Request(url, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ game: 'test', platforms: selection }),

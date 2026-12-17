@@ -223,7 +223,9 @@ podman-compose up -d
 | `game` | string | ✅ | 搜索关键词 |
 | `platforms` | string[] | 否 | 仅搜索指定站点，省略时搜索当前模式的全部站点 |
 
-站点列表接口返回 `{"platforms":["站点名", ...]}`。表单中每个站点传一个同名的 `platforms` 字段，JSON 请求传字符串数组。重复名称只搜索一次，空列表或未知站点返回 HTTP 400。进度中的总数只统计实际参与搜索的站点。
+前端向 `/gal` 或 `/patch` 发送只含 `action=platforms` 的 POST 表单获取站点列表，兼容只允许 POST 的节点。此操作无需 `game`，不触发搜索，和 GET 清单接口一样返回 `{"platforms":["站点名", ...]}`。
+
+搜索时，表单中每个站点传一个同名的 `platforms` 字段，JSON 请求传字符串数组。重复名称只搜索一次，空列表或未知站点返回 HTTP 400。进度中的总数只统计实际参与搜索的站点。
 
 **支持的 Content-Type**:
 - `multipart/form-data` (推荐)

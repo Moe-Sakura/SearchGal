@@ -25,14 +25,22 @@ export function isPlatformListRequest(request: Request): boolean {
   return request.method === "GET" && new URL(request.url).searchParams.get("platforms") === "1";
 }
 
+function platformList(platforms: Platform[]): Response {
+  return Response.json({ platforms: platforms.map(platform => platform.name) }, { headers: corsHeaders });
+}
+
 async function readSearch(request: Request) {
   const contentType = request.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase();
   if (contentType === "application/json") {
-    const body: { game?: unknown; platforms?: unknown } | null = await request.json();
-    return { game: body?.game, platforms: body?.platforms };
+    const body: { action?: unknown; game?: unknown; platforms?: unknown } | null = await request.json();
+    return { action: body?.action, game: body?.game, platforms: body?.platforms };
   }
   const form = await request.formData();
-  return { game: form.get("game"), platforms: form.has("platforms") ? form.getAll("platforms") : undefined };
+  return {
+    action: form.get("action"),
+    game: form.get("game"),
+    platforms: form.has("platforms") ? form.getAll("platforms") : undefined,
+  };
 }
 
 export async function handleSearchRequest(
@@ -41,12 +49,11 @@ export async function handleSearchRequest(
   options: SearchRequestOptions = {},
 ): Promise<Response> {
   if (request.method === "OPTIONS") return searchPreflight();
-  if (isPlatformListRequest(request)) {
-    return Response.json({ platforms: platforms.map(platform => platform.name) }, { headers: corsHeaders });
-  }
+  if (isPlatformListRequest(request)) return platformList(platforms);
   if (request.method !== "POST") return searchError("Method Not Allowed", 405);
 
   const input = await readSearch(request).catch(() => undefined);
+  if (input?.action === "platforms") return platformList(platforms);
   const game = input?.game;
   if (typeof game !== "string" || !game.trim()) return searchError("Game name is required", 400);
 
