@@ -56,7 +56,7 @@
 [![月谣](https://img.shields.io/badge/月谣-00C853)](https://www.sayafx.vip/)
 [![05的资源小站](https://img.shields.io/badge/05的资源小站-00C853)](https://www.022016.xyz/)
 [![紫缘Gal](https://img.shields.io/badge/紫缘Gal-00C853)](https://www.galzy.moe/)
-[![SakuGAL](https://img.shields.io/badge/SakuGAL-00C853)](https://sakugal.com/)
+[![SakuGAL](https://img.shields.io/badge/SakuGAL-00C853)](https://game.sakugal.org/)
 [![TouchGal](https://img.shields.io/badge/TouchGal-00C853)](https://www.touchgal.ink/)
 [![睡时游戏站](https://img.shields.io/badge/睡时游戏站-00C853)](https://game.shuangkan.top/)
 
